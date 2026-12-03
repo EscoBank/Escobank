@@ -250,10 +250,27 @@ export default function App() {
     setAuthError('');
     try {
       await signInWithPopup(auth, googleProvider);
-    } catch (err) {
-      setAuthError(
-        err instanceof Error ? err.message : 'No se pudo iniciar sesión con Google.'
-      );
+    } catch (err: unknown) {
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err
+          ? String((err as { code?: string }).code)
+          : '';
+      if (code === 'auth/unauthorized-domain') {
+        const host = window.location.hostname;
+        setAuthError(
+          `El dominio "${host}" aún no está autorizado en Firebase. Agrégalo en Firebase Console → Authentication → Settings → Authorized domains.`
+        );
+      } else if (code === 'auth/popup-blocked') {
+        setAuthError(
+          'El navegador bloqueó la ventana emergente de Google. Permite las ventanas emergentes para este sitio e intenta de nuevo.'
+        );
+      } else if (code === 'auth/popup-closed-by-user') {
+        setAuthError('Se cerró la ventana de inicio de sesión antes de completar el acceso.');
+      } else {
+        setAuthError(
+          err instanceof Error ? err.message : 'No se pudo iniciar sesión con Google.'
+        );
+      }
     }
   };
 
