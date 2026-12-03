@@ -1,0 +1,480 @@
+{
+  "entities": {
+    "VaultConfig": {
+      "title": "VaultConfig",
+      "description": "Cuenta principal del banco escolar (bóveda central y métricas acumuladas).",
+      "type": "object",
+      "properties": {
+        "bankName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "currencyName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 30
+        },
+        "vaultBalance": {
+          "type": "number"
+        },
+        "totalDeposits": {
+          "type": "number"
+        },
+        "totalLoansIssued": {
+          "type": "number"
+        },
+        "totalInterestEarned": {
+          "type": "number"
+        },
+        "defaultInterestRate": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128
+        }
+      },
+      "required": [
+        "bankName",
+        "currencyName",
+        "vaultBalance",
+        "totalDeposits",
+        "totalLoansIssued",
+        "totalInterestEarned",
+        "defaultInterestRate",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "StaffInvite": {
+      "title": "StaffInvite",
+      "description": "Alta previa de gerente o empleado/cajero autorizada por un gerente.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 120
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "role": {
+          "type": "string",
+          "enum": ["gerente", "cajero"]
+        },
+        "station": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pendiente", "activo", "revocado"]
+        },
+        "createdBy": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "email",
+        "fullName",
+        "role",
+        "station",
+        "status",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StaffMember": {
+      "title": "StaffMember",
+      "description": "Personal activo del banco escolar (gerentes y cajeros/empleados).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 120
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "role": {
+          "type": "string",
+          "enum": ["gerente", "cajero"]
+        },
+        "station": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "inviteId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "drawerBalance": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "fullName",
+        "role",
+        "station",
+        "active",
+        "inviteId",
+        "drawerBalance",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BankClient": {
+      "title": "BankClient",
+      "description": "Alumno cliente del banco escolar con número de cuenta y tarjeta QR de débito o crédito.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "accountNumber": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 20,
+          "pattern": "^ESC-[0-9]{4,8}$"
+        },
+        "cardNumber": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 24
+        },
+        "cardType": {
+          "type": "string",
+          "enum": ["debito", "credito"]
+        },
+        "cardToken": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "gradeGroup": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "studentEmail": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "balance": {
+          "type": "number"
+        },
+        "creditLimit": {
+          "type": "number"
+        },
+        "creditUsed": {
+          "type": "number"
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "createdBy": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "accountNumber",
+        "cardNumber",
+        "cardType",
+        "cardToken",
+        "fullName",
+        "gradeGroup",
+        "studentEmail",
+        "balance",
+        "creditLimit",
+        "creditUsed",
+        "active",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BankLoan": {
+      "title": "BankLoan",
+      "description": "Préstamo escolar con tasa de interés y control de abonos.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "clientId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "clientName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "accountNumber": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 20,
+          "pattern": "^ESC-[0-9]{4,8}$"
+        },
+        "studentEmail": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "principal": {
+          "type": "number"
+        },
+        "interestRate": {
+          "type": "number"
+        },
+        "interestAmount": {
+          "type": "number"
+        },
+        "totalAmount": {
+          "type": "number"
+        },
+        "paidAmount": {
+          "type": "number"
+        },
+        "remainingBalance": {
+          "type": "number"
+        },
+        "termWeeks": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["activo", "pagado", "vencido"]
+        },
+        "purpose": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "issuedBy": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "issuedByName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "clientId",
+        "clientName",
+        "accountNumber",
+        "studentEmail",
+        "principal",
+        "interestRate",
+        "interestAmount",
+        "totalAmount",
+        "paidAmount",
+        "remainingBalance",
+        "termWeeks",
+        "status",
+        "purpose",
+        "issuedBy",
+        "issuedByName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BankTransaction": {
+      "title": "BankTransaction",
+      "description": "Registro inmutable de movimientos bancarios (depósitos, retiros, pagos QR y préstamos).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "deposito",
+            "retiro",
+            "pago_tarjeta",
+            "prestamo_otorgado",
+            "abono_prestamo",
+            "fondeo_boveda",
+            "pago_credito",
+            "asignacion_caja"
+          ]
+        },
+        "clientId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "clientName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "accountNumber": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 20
+        },
+        "studentEmail": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "amount": {
+          "type": "number"
+        },
+        "balanceAfter": {
+          "type": "number"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["efectivo", "qr_tarjeta", "sistema"]
+        },
+        "operatorId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "operatorName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "operatorRole": {
+          "type": "string",
+          "enum": ["gerente", "cajero"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "clientId",
+        "clientName",
+        "accountNumber",
+        "studentEmail",
+        "amount",
+        "balanceAfter",
+        "description",
+        "paymentMethod",
+        "operatorId",
+        "operatorName",
+        "operatorRole",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/vault/{vaultId}": {
+      "schema": { "$ref": "#/entities/VaultConfig" },
+      "description": "Cuenta principal (bóveda central) del banco escolar."
+    },
+    "/staffInvites/{inviteId}": {
+      "schema": { "$ref": "#/entities/StaffInvite" },
+      "description": "Invitaciones y altas de gerentes y empleados/cajeros."
+    },
+    "/staff/{staffUid}": {
+      "schema": { "$ref": "#/entities/StaffMember" },
+      "description": "Cuentas activas del personal del banco escolar."
+    },
+    "/clients/{clientId}": {
+      "schema": { "$ref": "#/entities/BankClient" },
+      "description": "Clientes escolares con número de cuenta y tarjeta QR."
+    },
+    "/loans/{loanId}": {
+      "schema": { "$ref": "#/entities/BankLoan" },
+      "description": "Préstamos escolares con intereses."
+    },
+    "/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/BankTransaction" },
+      "description": "Libro mayor inmutable de transacciones."
+    }
+  }
+}

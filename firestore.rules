@@ -1,0 +1,389 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default-Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Primitive Helpers
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email is string
+        && request.auth.token.email.size() > 0;
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn() && request.auth.token.email == 'proyecto6toab@gmail.com';
+    }
+
+    function hasActiveStaffDoc() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/staff/$(request.auth.uid))
+        && get(/databases/$(database)/documents/staff/$(request.auth.uid)).data.active == true;
+    }
+
+    function isGerente() {
+      return isBootstrappedAdmin()
+        || (hasActiveStaffDoc() && get(/databases/$(database)/documents/staff/$(request.auth.uid)).data.role == 'gerente');
+    }
+
+    function isBankOperator() {
+      return isGerente()
+        || (hasActiveStaffDoc() && get(/databases/$(database)/documents/staff/$(request.auth.uid)).data.role in ['gerente', 'cajero']);
+    }
+
+    // 3. Entity Validation Blueprints
+    function isValidVault(data) {
+      return data.keys().hasAll([
+          'bankName', 'currencyName', 'vaultBalance', 'totalDeposits',
+          'totalLoansIssued', 'totalInterestEarned', 'defaultInterestRate',
+          'updatedAt', 'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'bankName', 'currencyName', 'vaultBalance', 'totalDeposits',
+          'totalLoansIssued', 'totalInterestEarned', 'defaultInterestRate',
+          'updatedAt', 'updatedBy'
+        ])
+        && data.bankName is string && data.bankName.size() >= 2 && data.bankName.size() <= 60
+        && data.currencyName is string && data.currencyName.size() >= 2 && data.currencyName.size() <= 30
+        && data.vaultBalance is number && data.vaultBalance >= 0
+        && data.totalDeposits is number && data.totalDeposits >= 0
+        && data.totalLoansIssued is number && data.totalLoansIssued >= 0
+        && data.totalInterestEarned is number && data.totalInterestEarned >= 0
+        && data.defaultInterestRate is number && data.defaultInterestRate >= 0 && data.defaultInterestRate <= 100
+        && data.updatedBy is string && data.updatedBy.size() > 0 && data.updatedBy.size() <= 128
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStaffInvite(data) {
+      return data.keys().hasAll([
+          'id', 'email', 'fullName', 'role', 'station', 'status',
+          'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'email', 'fullName', 'role', 'station', 'status',
+          'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id) && data.id.size() <= 64
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 120
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 80
+        && data.role in ['gerente', 'cajero']
+        && data.station is string && data.station.size() >= 1 && data.station.size() <= 40
+        && data.status in ['pendiente', 'activo', 'revocado']
+        && data.createdBy is string && data.createdBy.size() > 0 && data.createdBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStaff(data) {
+      return data.keys().hasAll([
+          'uid', 'email', 'fullName', 'role', 'station', 'active',
+          'inviteId', 'drawerBalance', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'email', 'fullName', 'role', 'station', 'active',
+          'inviteId', 'drawerBalance', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 120
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 80
+        && data.role in ['gerente', 'cajero']
+        && data.station is string && data.station.size() >= 1 && data.station.size() <= 40
+        && data.active is bool
+        && isValidId(data.inviteId) && data.inviteId.size() <= 64
+        && data.drawerBalance is number && data.drawerBalance >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidClient(data) {
+      return data.keys().hasAll([
+          'id', 'accountNumber', 'cardNumber', 'cardType', 'cardToken',
+          'fullName', 'gradeGroup', 'studentEmail', 'balance', 'creditLimit',
+          'creditUsed', 'active', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'accountNumber', 'cardNumber', 'cardType', 'cardToken',
+          'fullName', 'gradeGroup', 'studentEmail', 'balance', 'creditLimit',
+          'creditUsed', 'active', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id) && data.id.size() <= 64
+        && data.accountNumber is string && data.accountNumber.size() >= 4 && data.accountNumber.size() <= 20 && data.accountNumber.matches('^ESC-[0-9]{4,8}$')
+        && data.cardNumber is string && data.cardNumber.size() >= 16 && data.cardNumber.size() <= 24
+        && data.cardType in ['debito', 'credito']
+        && isValidId(data.cardToken) && data.cardToken.size() >= 8 && data.cardToken.size() <= 64
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 80
+        && data.gradeGroup is string && data.gradeGroup.size() >= 1 && data.gradeGroup.size() <= 30
+        && data.studentEmail is string && data.studentEmail.size() <= 120
+        && data.balance is number && data.balance >= 0
+        && data.creditLimit is number && data.creditLimit >= 0
+        && data.creditUsed is number && data.creditUsed >= 0
+        && data.active is bool
+        && data.createdBy is string && data.createdBy.size() > 0 && data.createdBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLoan(data) {
+      return data.keys().hasAll([
+          'id', 'clientId', 'clientName', 'accountNumber', 'studentEmail',
+          'principal', 'interestRate', 'interestAmount', 'totalAmount',
+          'paidAmount', 'remainingBalance', 'termWeeks', 'status',
+          'purpose', 'issuedBy', 'issuedByName', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'clientId', 'clientName', 'accountNumber', 'studentEmail',
+          'principal', 'interestRate', 'interestAmount', 'totalAmount',
+          'paidAmount', 'remainingBalance', 'termWeeks', 'status',
+          'purpose', 'issuedBy', 'issuedByName', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id) && data.id.size() <= 64
+        && isValidId(data.clientId) && data.clientId.size() <= 64
+        && data.clientName is string && data.clientName.size() >= 2 && data.clientName.size() <= 80
+        && data.accountNumber is string && data.accountNumber.size() >= 4 && data.accountNumber.size() <= 20 && data.accountNumber.matches('^ESC-[0-9]{4,8}$')
+        && data.studentEmail is string && data.studentEmail.size() <= 120
+        && data.principal is number && data.principal > 0
+        && data.interestRate is number && data.interestRate >= 0 && data.interestRate <= 100
+        && data.interestAmount is number && data.interestAmount >= 0
+        && data.totalAmount is number && data.totalAmount > 0
+        && data.paidAmount is number && data.paidAmount >= 0
+        && data.remainingBalance is number && data.remainingBalance >= 0
+        && data.termWeeks is number && data.termWeeks >= 1 && data.termWeeks <= 52
+        && data.status in ['activo', 'pagado', 'vencido']
+        && data.purpose is string && data.purpose.size() >= 2 && data.purpose.size() <= 100
+        && data.issuedBy is string && data.issuedBy.size() > 0 && data.issuedBy.size() <= 128
+        && data.issuedByName is string && data.issuedByName.size() >= 2 && data.issuedByName.size() <= 80
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTransaction(data) {
+      return data.keys().hasAll([
+          'id', 'type', 'clientId', 'clientName', 'accountNumber', 'studentEmail',
+          'amount', 'balanceAfter', 'description', 'paymentMethod',
+          'operatorId', 'operatorName', 'operatorRole', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'type', 'clientId', 'clientName', 'accountNumber', 'studentEmail',
+          'amount', 'balanceAfter', 'description', 'paymentMethod',
+          'operatorId', 'operatorName', 'operatorRole', 'createdAt'
+        ])
+        && isValidId(data.id) && data.id.size() <= 64
+        && data.type in [
+          'deposito', 'retiro', 'pago_tarjeta', 'prestamo_otorgado',
+          'abono_prestamo', 'fondeo_boveda', 'pago_credito', 'asignacion_caja'
+        ]
+        && isValidId(data.clientId) && data.clientId.size() <= 64
+        && data.clientName is string && data.clientName.size() >= 2 && data.clientName.size() <= 80
+        && data.accountNumber is string && data.accountNumber.size() >= 3 && data.accountNumber.size() <= 20
+        && data.studentEmail is string && data.studentEmail.size() <= 120
+        && data.amount is number && data.amount > 0
+        && data.balanceAfter is number && data.balanceAfter >= 0
+        && data.description is string && data.description.size() >= 2 && data.description.size() <= 160
+        && data.paymentMethod in ['efectivo', 'qr_tarjeta', 'sistema']
+        && data.operatorId is string && data.operatorId == request.auth.uid
+        && data.operatorName is string && data.operatorName.size() >= 2 && data.operatorName.size() <= 80
+        && data.operatorRole in ['gerente', 'cajero']
+        && data.createdAt is timestamp;
+    }
+
+    // 4. Collection Rules
+
+    // Cuenta Principal (Bóveda)
+    match /vault/{vaultId} {
+      allow get: if isValidId(vaultId) && isBankOperator();
+      allow list: if false;
+      allow create: if isValidId(vaultId) && vaultId == 'main' && isGerente()
+        && isValidVault(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isValidId(vaultId) && vaultId == 'main' && isValidVault(incoming())
+        && incoming().updatedAt == request.time
+        && (
+          (isGerente() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'bankName', 'currencyName', 'vaultBalance', 'totalDeposits',
+            'totalLoansIssued', 'totalInterestEarned', 'defaultInterestRate',
+            'updatedAt', 'updatedBy'
+          ])) ||
+          (isBankOperator() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'vaultBalance', 'totalDeposits', 'totalLoansIssued',
+            'totalInterestEarned', 'updatedAt', 'updatedBy'
+          ]))
+        );
+      allow delete: if false;
+    }
+
+    // Altas / Invitaciones de Personal
+    match /staffInvites/{inviteId} {
+      allow get: if isValidId(inviteId) && (
+        isGerente() || (isSignedIn() && existing().email == request.auth.token.email)
+      );
+      allow list: if isGerente() || (isSignedIn() && resource.data.email == request.auth.token.email);
+      allow create: if isValidId(inviteId) && isGerente()
+        && isValidStaffInvite(incoming())
+        && incoming().id == inviteId
+        && incoming().createdBy == request.auth.uid
+        && incoming().status == 'pendiente'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(inviteId) && isValidStaffInvite(incoming())
+        && incoming().id == existing().id
+        && incoming().email == existing().email
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isGerente() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'fullName', 'role', 'station', 'status', 'updatedAt'
+          ])) ||
+          (isSignedIn()
+            && existing().email == request.auth.token.email
+            && existing().status == 'pendiente'
+            && incoming().status == 'activo'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+            && existsAfter(/databases/$(database)/documents/staff/$(request.auth.uid))
+          )
+        );
+      allow delete: if isValidId(inviteId) && isGerente();
+    }
+
+    // Personal Activo (Gerentes y Cajeros)
+    match /staff/{staffUid} {
+      allow get: if isValidId(staffUid) && (isBankOperator() || (isSignedIn() && staffUid == request.auth.uid));
+      allow list: if isBankOperator() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow create: if isValidId(staffUid) && isSignedIn() && isValidStaff(incoming())
+        && incoming().uid == staffUid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (staffUid == request.auth.uid
+            && isBootstrappedAdmin()
+            && incoming().role == 'gerente'
+            && incoming().email == request.auth.token.email
+          ) ||
+          (staffUid == request.auth.uid
+            && incoming().email == request.auth.token.email
+            && incoming().active == true
+            && exists(/databases/$(database)/documents/staffInvites/$(incoming().inviteId))
+            && get(/databases/$(database)/documents/staffInvites/$(incoming().inviteId)).data.email == request.auth.token.email
+            && get(/databases/$(database)/documents/staffInvites/$(incoming().inviteId)).data.role == incoming().role
+            && get(/databases/$(database)/documents/staffInvites/$(incoming().inviteId)).data.status == 'pendiente'
+          )
+        );
+      allow update: if isValidId(staffUid) && isValidStaff(incoming())
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().inviteId == existing().inviteId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isGerente() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'fullName', 'role', 'station', 'active', 'drawerBalance', 'updatedAt'
+          ])) ||
+          (isBankOperator() && staffUid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['drawerBalance', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(staffUid) && isGerente() && staffUid != request.auth.uid;
+    }
+
+    // Clientes Escolares (Alumnos)
+    match /clients/{clientId} {
+      allow get: if isValidId(clientId) && (
+        isBankOperator()
+        || (isSignedIn() && existing().studentEmail == request.auth.token.email)
+      );
+      allow list: if isBankOperator()
+        || (isSignedIn() && resource.data.studentEmail == request.auth.token.email);
+      allow create: if isValidId(clientId) && isBankOperator()
+        && isValidClient(incoming())
+        && incoming().id == clientId
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(clientId) && isBankOperator()
+        && isValidClient(incoming())
+        && incoming().id == existing().id
+        && incoming().accountNumber == existing().accountNumber
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isGerente() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'fullName', 'gradeGroup', 'studentEmail', 'cardType', 'cardNumber',
+            'cardToken', 'balance', 'creditLimit', 'creditUsed', 'active', 'updatedAt'
+          ])) ||
+          (isBankOperator() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'balance', 'creditUsed', 'updatedAt'
+          ]))
+        );
+      allow delete: if isValidId(clientId) && isGerente();
+    }
+
+    // Préstamos Escolares con Intereses
+    match /loans/{loanId} {
+      allow get: if isValidId(loanId) && (
+        isBankOperator()
+        || (isSignedIn() && existing().studentEmail == request.auth.token.email)
+      );
+      allow list: if isBankOperator()
+        || (isSignedIn() && resource.data.studentEmail == request.auth.token.email);
+      allow create: if isValidId(loanId) && isBankOperator()
+        && isValidLoan(incoming())
+        && incoming().id == loanId
+        && incoming().issuedBy == request.auth.uid
+        && incoming().status == 'activo'
+        && incoming().paidAmount == 0
+        && incoming().remainingBalance == incoming().totalAmount
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/clients/$(incoming().clientId));
+      allow update: if isValidId(loanId) && isBankOperator()
+        && isValidLoan(incoming())
+        && incoming().id == existing().id
+        && incoming().clientId == existing().clientId
+        && incoming().accountNumber == existing().accountNumber
+        && incoming().principal == existing().principal
+        && incoming().interestRate == existing().interestRate
+        && incoming().interestAmount == existing().interestAmount
+        && incoming().totalAmount == existing().totalAmount
+        && incoming().issuedBy == existing().issuedBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isGerente() || existing().status != 'pagado'
+        )
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'paidAmount', 'remainingBalance', 'status', 'updatedAt'
+        ]);
+      allow delete: if isValidId(loanId) && isGerente();
+    }
+
+    // Libro Mayor de Transacciones (Inmutable)
+    match /transactions/{txId} {
+      allow get: if isValidId(txId) && (
+        isBankOperator()
+        || (isSignedIn() && existing().studentEmail == request.auth.token.email)
+      );
+      allow list: if isBankOperator()
+        || (isSignedIn() && resource.data.studentEmail == request.auth.token.email);
+      allow create: if isValidId(txId) && isBankOperator()
+        && isValidTransaction(incoming())
+        && incoming().id == txId
+        && incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+  }
+}

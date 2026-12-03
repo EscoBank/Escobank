@@ -1,0 +1,6 @@
+{
+  "name": "AulaBank · Banco Escolar",
+  "description": "Sistema bancario escolar para enseñar educación financiera con cuenta principal, cajeros, clientes, préstamos con intereses y tarjetas QR escaneables.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
